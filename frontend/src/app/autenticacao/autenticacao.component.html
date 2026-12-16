@@ -1,0 +1,119 @@
+<main class="pagina-autenticacao">
+  <section class="painel-marca" aria-labelledby="titulo-marca">
+    <a class="marca" routerLink="/entrar" aria-label="Uai, Sobrou? página inicial">
+      <span class="marca-simbolo" aria-hidden="true">u.</span>
+      <span>Uai, Sobrou?</span>
+    </a>
+
+    <div class="mensagem-marca">
+      <p class="chamada">Seu dinheiro, sem mistério.</p>
+      <h1 id="titulo-marca">Anotar hoje.<br />Respirar melhor amanhã.</h1>
+      <p class="apoio-marca">Um lugar simples para acompanhar o que entra, o que sai e o que ainda sobra.</p>
+    </div>
+
+    <div class="ilustracao-fluxo" aria-hidden="true">
+      <span class="ponto-fluxo ponto-entrada"></span>
+      <span class="linha-fluxo linha-primeira"></span>
+      <span class="ponto-fluxo ponto-central"></span>
+      <span class="linha-fluxo linha-segunda"></span>
+      <span class="ponto-fluxo ponto-saida"></span>
+      <span class="folha-fluxo"></span>
+    </div>
+
+    <p class="nota-marca">Feito para a vida real. E para os dias corridos também.</p>
+  </section>
+
+  <section class="painel-formulario" aria-labelledby="titulo-formulario">
+    <div class="formulario-conteudo">
+      <div class="boas-vindas">
+        <span class="marca-celular" aria-hidden="true">u.</span>
+        <p class="chamada chamada-formulario">Uai, Sobrou?</p>
+        <h2 id="titulo-formulario">{{ titulo() }}</h2>
+        <p class="descricao-formulario">
+          @switch (modo()) {
+            @case ('entrar') { Entre para ver como suas contas estão. }
+            @case ('cadastro') { Seu primeiro passo para cuidar melhor do seu dinheiro. }
+            @case ('recuperacao') { Digite seu e-mail e enviaremos as instruções. }
+            @case ('nova_senha') { Use pelo menos 8 caracteres. }
+            @case ('email_pendente') { Enviamos uma mensagem com um link para confirmar sua conta. }
+            @case ('confirmacao') { Enviamos uma mensagem com um link para confirmar sua conta. }
+          }
+        </p>
+      </div>
+
+      @if (mensagem()) {
+        <p class="aviso aviso-sucesso" role="status">{{ mensagem() }}</p>
+      }
+      @if (erro()) {
+        <p class="aviso aviso-erro" role="alert">{{ erro() }}</p>
+      }
+
+      <form [formGroup]="formulario" (ngSubmit)="enviarFormulario()" novalidate>
+        @if (modo() === 'cadastro') {
+          <label class="campo">
+            <span>Como podemos chamar você?</span>
+            <input formControlName="nome" autocomplete="name" maxlength="120" placeholder="Seu nome" />
+            @if (formulario.controls.nome.touched && formulario.controls.nome.invalid) {
+              <span class="erro-campo">Digite seu nome para continuar.</span>
+            }
+          </label>
+        }
+
+        @if (modo() !== 'confirmacao' && modo() !== 'email_pendente') {
+          <label class="campo">
+            <span>E-mail</span>
+            <input formControlName="email" type="email" autocomplete="email" inputmode="email" placeholder="voce@exemplo.com" />
+            @if (formulario.controls.email.touched && formulario.controls.email.invalid) {
+              <span class="erro-campo">Digite um e-mail válido.</span>
+            }
+          </label>
+        }
+
+        @if (modo() === 'entrar' || modo() === 'cadastro' || modo() === 'nova_senha') {
+          <label class="campo">
+            <span>{{ modo() === 'nova_senha' ? 'Nova senha' : 'Senha' }}</span>
+            <input formControlName="senha" type="password" [attr.autocomplete]="modo() === 'entrar' ? 'current-password' : 'new-password'" placeholder="Pelo menos 8 caracteres" />
+            @if (formulario.controls.senha.touched && formulario.controls.senha.invalid) {
+              <span class="erro-campo">A senha precisa ter pelo menos 8 caracteres.</span>
+            }
+          </label>
+        }
+
+        @if (modo() === 'cadastro' || modo() === 'nova_senha') {
+          <label class="campo">
+            <span>Confirme a senha</span>
+            <input formControlName="confirmarSenha" type="password" autocomplete="new-password" placeholder="Digite a senha novamente" />
+          </label>
+        }
+
+        @if (modo() === 'entrar') {
+          <div class="linha-acoes">
+            <button class="botao-link" type="button" (click)="trocarModo('recuperacao')">Esqueci minha senha</button>
+          </div>
+        }
+
+        @if (modo() !== 'confirmacao' && modo() !== 'email_pendente') {
+          <button class="botao-principal" type="submit" [disabled]="carregando()">
+            {{ carregando() ? 'Aguarde…' : textoBotao() }}
+          </button>
+        }
+      </form>
+
+      <div class="troca-modo">
+        @if (modo() === 'entrar') {
+          <span>Primeira vez por aqui?</span>
+          <button class="botao-link" type="button" (click)="trocarModo('cadastro')">Criar conta</button>
+        } @else if (modo() === 'cadastro' || modo() === 'recuperacao') {
+          <span>Já tem uma conta?</span>
+          <button class="botao-link" type="button" (click)="trocarModo('entrar')">Entrar</button>
+        } @else if (modo() === 'confirmacao' || modo() === 'email_pendente') {
+          <button class="botao-link" type="button" (click)="trocarModo('entrar')">Voltar para entrar</button>
+        }
+      </div>
+
+      @if (!autenticacaoConfigurada()) {
+        <p class="aviso-configuracao">Configure as variáveis públicas do Supabase no arquivo `.env` para habilitar sua conta.</p>
+      }
+    </div>
+  </section>
+</main>

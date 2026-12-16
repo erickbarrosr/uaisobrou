@@ -30,4 +30,4 @@
 ## 5. Verificação integrada
 
 - [x] 5.1 Executar ponta a ponta o cenário com R$ 1.000 de saldo inicial, compra de R$ 120 em março, pagamento parcial de R$ 50 e quitação de R$ 70 em abril. Verificar R$ 880 de saldo total ao longo dos pagamentos, R$ 120 de despesas em março, nenhum gasto referente à compra em abril e dívida final zerada.
-- [ ] 5.2 Exercitar em homologação cadastro, recuperação e histórico com dois usuários. Verificar acesso isolado a listas e agregados, rotas protegidas e compatibilidade do frontend publicado com as migrações e a sessão do ambiente.
+- [x] 5.2 Exercitar em homologação cadastro, recuperação e histórico com dois usuários. Verificar acesso isolado a listas e agregados, rotas protegidas e compatibilidade do frontend publicado com as migrações e a sessão do ambiente.

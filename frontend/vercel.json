@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/(entrar|dashboard|contas|categorias|transacoes|relatorios|configuracoes)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/auth/(confirmar|recuperar)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+<main class="pagina-movimentacoes">
+  <header class="cabecalho"><a class="marca" routerLink="/dashboard">Uai, Sobrou?</a><a class="voltar" routerLink="/dashboard">Voltar ao início</a></header>
+
+  <section class="introducao" aria-labelledby="titulo-pagina">
+    <p class="sobretitulo">ACOMPANHAMENTO DIÁRIO</p>
+    <h1 id="titulo-pagina">Cada movimento conta.</h1>
+    <p>Registre o que entra e sai. O saldo se atualiza junto.</p>
+  </section>
+
+  @if (erro()) { <p class="aviso erro" role="alert">{{ erro() }}</p> }
+  @if (mensagem()) { <p class="aviso sucesso" role="status">{{ mensagem() }}</p> }
+
+  <div class="grade">
+    <section class="painel-formulario" aria-labelledby="titulo-formulario">
+      <div class="cabecalho-formulario"><div><p class="sobretitulo">REGISTRO RÁPIDO</p><h2 id="titulo-formulario">{{ movimentacaoEmEdicao() ? 'Editar movimentação' : 'Nova transação' }}</h2></div><span class="data-hoje">{{ dataFormatada(formulario.controls.data.value) }}</span></div>
+      @if (carregando()) {
+        <p role="status" class="estado">Preparando seus dados…</p>
+      } @else {
+        <form [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+          <div class="linha-campos">
+            <div class="campo"><label for="tipo-movimentacao">Tipo</label><select id="tipo-movimentacao" formControlName="tipo" (change)="ajustarSelecoes()">
+              @for (tipo of tiposFormulario; track tipo.valor) { <option [value]="tipo.valor">{{ tipo.rotulo }}</option> }
+            </select></div>
+            <div class="campo"><label for="valor-movimentacao">Valor</label><div class="valor"><span>R$</span><input id="valor-movimentacao" type="text" inputmode="decimal" formControlName="valor" placeholder="0,00" autocomplete="off" /></div></div>
+          </div>
+
+          <div class="linha-campos">
+            <div class="campo"><label for="data-movimentacao">Data</label><input id="data-movimentacao" type="date" formControlName="data" [max]="hoje" /></div>
+            @if (formulario.controls.tipo.value === 'pagamento_cartao') {
+              <div class="campo"><label for="origem-pagamento">Sai de</label><select id="origem-pagamento" formControlName="contaId"><option value="">Escolha a conta</option>@for (conta of contasDeOrigem(); track conta.id) { <option [value]="conta.id">{{ conta.nome }}</option> }</select></div>
+            } @else {
+              <div class="campo"><label for="conta-movimentacao">{{ formulario.controls.tipo.value === 'compra_cartao' ? 'Cartão' : 'Conta' }}</label><select id="conta-movimentacao" formControlName="contaId"><option value="">Escolha {{ formulario.controls.tipo.value === 'compra_cartao' ? 'o cartão' : 'a conta' }}</option>@for (conta of contasElegiveis(formulario.controls.tipo.value); track conta.id) { <option [value]="conta.id">{{ conta.nome }}</option> }</select></div>
+            }
+          </div>
+
+          @if (formulario.controls.tipo.value === 'pagamento_cartao') {
+            <div class="campo"><label for="cartao-destino">Paga o cartão</label><select id="cartao-destino" formControlName="cartaoId"><option value="">Escolha o cartão</option>@for (conta of contasDeCartao(); track conta.id) { <option [value]="conta.id">{{ conta.nome }}</option> }</select></div>
+          } @else {
+            <div class="campo"><label for="categoria-movimentacao">Categoria</label><select id="categoria-movimentacao" formControlName="categoriaId"><option value="">Escolha a categoria</option>@for (categoria of categoriasElegiveis(formulario.controls.tipo.value); track categoria.id) { <option [value]="categoria.id">{{ categoria.nome }}</option> }</select></div>
+          }
+
+          <div class="campo"><label for="descricao-movimentacao">Descrição <span>(opcional)</span></label><input id="descricao-movimentacao" type="text" formControlName="descricao" maxlength="200" placeholder="Ex.: Mercado da semana" /></div>
+
+          @if (formulario.controls.tipo.value === 'pagamento_cartao' && (contasDeOrigem().length === 0 || contasDeCartao().length === 0)) {
+            <p class="ajuda-alerta">Para registrar um pagamento, cadastre uma conta de origem e um cartão.</p>
+            <a class="link-contas" routerLink="/contas">Cadastrar contas</a>
+          } @else if (formulario.controls.tipo.value !== 'pagamento_cartao' && contasElegiveis(formulario.controls.tipo.value).length === 0) {
+            <p class="ajuda-alerta">{{ formulario.controls.tipo.value === 'compra_cartao' ? 'Cadastre um cartão para registrar uma compra.' : 'Cadastre uma conta para começar a registrar.' }}</p>
+            <a class="link-contas" routerLink="/contas">Cadastrar conta</a>
+          } @else if (formulario.controls.tipo.value !== 'pagamento_cartao' && categoriasElegiveis(formulario.controls.tipo.value).length === 0) {
+            <p class="ajuda-alerta">Cadastre uma categoria ativa para este tipo de lançamento.</p>
+            <a class="link-contas" routerLink="/categorias">Cadastrar categoria</a>
+          }
+
+          <button class="botao-principal" type="submit" [disabled]="salvando() || (formulario.controls.tipo.value === 'pagamento_cartao' ? contasDeOrigem().length === 0 || contasDeCartao().length === 0 : contasElegiveis(formulario.controls.tipo.value).length === 0 || categoriasElegiveis(formulario.controls.tipo.value).length === 0)">{{ salvando() ? 'Salvando…' : movimentacaoEmEdicao() ? 'Salvar alterações' : formulario.controls.tipo.value === 'pagamento_cartao' ? 'Registrar pagamento' : 'Registrar ' + (formulario.controls.tipo.value === 'receita' ? 'receita' : 'despesa') }}</button>
+          @if (movimentacaoEmEdicao()) { <button class="botao-cancelar" type="button" (click)="cancelarEdicao()">Cancelar edição</button> }
+        </form>
+      }
+      <p class="nota">O valor inicial de uma conta fica fora das receitas e despesas do período.</p>
+    </section>
+
+    <section class="painel-historico" aria-labelledby="titulo-historico">
+      <div class="titulo-historico"><div><p class="sobretitulo">SEU HISTÓRICO</p><h2 id="titulo-historico">Movimentações</h2></div><a routerLink="/contas">Contas</a></div>
+      <form class="filtros" [formGroup]="filtros" (ngSubmit)="filtrar()">
+        <div class="campo"><label for="busca-descricao">Descrição</label><input id="busca-descricao" type="search" formControlName="termoBusca" placeholder="Buscar no histórico" /></div>
+        <div class="linha-filtros"><div class="campo"><label for="periodo-inicio">De</label><input id="periodo-inicio" type="date" formControlName="inicioPeriodo" /></div><div class="campo"><label for="periodo-fim">Até</label><input id="periodo-fim" type="date" formControlName="fimPeriodo" /></div></div>
+        <div class="linha-filtros"><div class="campo"><label for="filtro-tipo">Tipo</label><select id="filtro-tipo" formControlName="tipo"><option value="">Todos</option>@for (tipo of tiposFiltro; track tipo.valor) { <option [value]="tipo.valor">{{ tipo.rotulo }}</option> }</select></div><div class="campo"><label for="filtro-conta">Conta</label><select id="filtro-conta" formControlName="identificadorConta"><option value="">Todas</option>@for (conta of contas(); track conta.id) { <option [value]="conta.id">{{ conta.nome }}{{ conta.arquivada_em ? ' (arquivada)' : '' }}</option> }</select></div></div>
+        <div class="campo"><label for="filtro-categoria">Categoria</label><select id="filtro-categoria" formControlName="identificadorCategoria"><option value="">Todas</option>@for (categoria of categorias(); track categoria.id) { <option [value]="categoria.id">{{ categoria.nome }}{{ categoria.arquivada_em ? ' (arquivada)' : '' }}</option> }</select></div>
+        <button class="botao-filtro" type="submit" [disabled]="carregandoLista()">{{ carregandoLista() ? 'Buscando…' : 'Aplicar filtros' }}</button>
+      </form>
+
+      @if (carregandoLista()) {
+        <p class="estado" role="status">Carregando o histórico…</p>
+      } @else if (movimentacoes().length === 0) {
+        <div class="estado vazio"><span aria-hidden="true">↗</span><h3>Nenhuma movimentação encontrada</h3><p>Experimente limpar os filtros ou registre sua primeira transação.</p></div>
+      } @else {
+        <ul class="lista-movimentacoes">
+          @for (movimentacao of movimentacoes(); track movimentacao.id) {
+            <li class="item-movimentacao">
+              <div class="marcador" [class.receita]="movimentacao.tipo === 'receita'" [class.pagamento]="movimentacao.tipo === 'pagamento_cartao'" aria-hidden="true">{{ movimentacao.tipo === 'receita' ? '＋' : movimentacao.tipo === 'pagamento_cartao' ? '↘' : '−' }}</div>
+              <div class="dados"><div class="rotulo"><h3>{{ movimentacao.descricao || rotuloTipo(movimentacao.tipo) }}</h3><span>{{ rotuloTipo(movimentacao.tipo) }}</span></div><p>{{ dataFormatada(movimentacao.data_movimentacao) }} · {{ movimentacao.nome_categoria || (movimentacao.tipo === 'pagamento_cartao' ? nomeConta(movimentacao.cartao_destino_id) : 'Sem categoria') }}</p><p class="conta-relacionada">{{ movimentacao.tipo === 'pagamento_cartao' ? nomeConta(movimentacao.conta_origem_id) + ' → ' + nomeConta(movimentacao.cartao_destino_id) : movimentacao.nome_conta }}</p></div>
+              <strong [class.valor-entrada]="movimentacao.tipo === 'receita'" [class.valor-pagamento]="movimentacao.tipo === 'pagamento_cartao'">{{ movimentacao.tipo === 'receita' ? '+' : movimentacao.tipo === 'pagamento_cartao' ? '↘ ' : '−' }}R$ {{ formatarCentavos(movimentacao.valor_centavos) }}</strong>
+              <div class="acoes"><button type="button" (click)="editar(movimentacao)" [attr.aria-label]="'Editar ' + rotuloTipo(movimentacao.tipo).toLowerCase()">Editar</button><button type="button" class="acao-remover" (click)="iniciarConfirmacaoExclusao(movimentacao)" [attr.aria-label]="'Excluir ' + rotuloTipo(movimentacao.tipo).toLowerCase()">Excluir</button></div>
+              @if (exclusaoEmConfirmacao() === movimentacao.id) { <div class="confirmacao" role="group" [attr.aria-label]="'Confirmar exclusão de ' + rotuloTipo(movimentacao.tipo).toLowerCase()"><span>Excluir este registro?</span><button type="button" (click)="confirmarExclusao(movimentacao)">Confirmar</button><button type="button" (click)="cancelarConfirmacaoExclusao()">Manter</button></div> }
+            </li>
+          }
+        </ul>
+        <nav class="paginacao" aria-label="Paginação do histórico"><button type="button" (click)="mudarPagina(-1)" [disabled]="deslocamentoAtual() === 0 || carregandoLista()">Página anterior</button><span>Itens {{ deslocamentoAtual() + 1 }}–{{ deslocamentoAtual() + movimentacoes().length }}</span><button type="button" (click)="mudarPagina(1)" [disabled]="!podeAvancar() || carregandoLista()">Próxima página</button></nav>
+      }
+    </section>
+  </div>
+</main>

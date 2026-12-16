@@ -1,0 +1,29 @@
+# navegacao-responsiva Specification
+
+## Purpose
+
+Dar acesso rápido às áreas financeiras em celulares e computadores, com controles claros e utilizáveis por toque ou teclado.
+
+## Requirements
+
+### Requirement: Acesso às áreas privadas
+A interface SHALL oferecer navegação para Dashboard, Transações, Contas, Categorias, Relatórios e Configurações, indicando a área ativa. A navegação SHALL utilizar menu lateral em telas largas e um menu compacto em telas estreitas. Configurações SHALL exibir o perfil da sessão e dar acesso à ação de sair.
+
+#### Scenario: Uso no celular
+- **WHEN** a pessoa acessa a aplicação a 360 px de largura
+- **THEN** consegue localizar todas as áreas no menu compacto e acessar Nova transação a partir do dashboard sem rolagem horizontal da página
+
+#### Scenario: Uso em tela larga
+- **WHEN** a pessoa abre uma rota privada a 1280 px de largura
+- **THEN** o menu lateral está disponível e a área correspondente à rota aparece selecionada
+
+### Requirement: Acessibilidade e feedback
+Os controles SHALL ter rótulos claros em pt-BR, foco visível, contraste legível e alvos de toque confortáveis. O fluxo principal SHALL funcionar por teclado. As telas SHALL indicar carregamento, estado vazio, erro e conclusão conforme aplicável, com ações de recuperação e sem depender apenas de cor.
+
+#### Scenario: Registro por teclado e retorno após erro
+- **WHEN** a pessoa abre e preenche o registro usando teclado e o salvamento falha
+- **THEN** os valores preenchidos permanecem disponíveis, o feedback é perceptível e a pessoa consegue tentar novamente
+
+#### Scenario: Registro concluído
+- **WHEN** a gravação é confirmada
+- **THEN** o sistema apresenta uma confirmação perceptível e devolve o foco a um ponto útil da tela

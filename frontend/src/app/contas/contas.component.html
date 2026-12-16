@@ -1,0 +1,76 @@
+<main class="pagina-contas">
+  <header class="cabecalho">
+    <a class="marca" routerLink="/dashboard" aria-label="Uai, Sobrou? — início">Uai, Sobrou?</a>
+    <a class="voltar" routerLink="/dashboard">Voltar ao início</a>
+  </header>
+
+  <section class="introducao" aria-labelledby="titulo-contas">
+    <p class="sobretitulo">ORGANIZAÇÃO FINANCEIRA</p>
+    <h1 id="titulo-contas">Suas contas, do seu jeito.</h1>
+    <p>Cadastre onde seu dinheiro está e acompanhe saldos e dívidas em um só lugar.</p>
+  </section>
+
+  <div class="grade-contas">
+    <section class="painel-lista" aria-labelledby="titulo-lista">
+      <div class="titulo-lista">
+        <div><p class="sobretitulo">VISÃO GERAL</p><h2 id="titulo-lista">Contas financeiras</h2></div>
+        <span class="contador">{{ contas().length }} {{ contas().length === 1 ? 'conta' : 'contas' }}</span>
+      </div>
+
+      @if (erro()) { <p class="aviso erro" role="alert">{{ erro() }}</p> }
+      @if (mensagem()) { <p class="aviso sucesso" role="status">{{ mensagem() }}</p> }
+      @if (carregando()) {
+        <p class="estado-vazio" role="status">Carregando suas contas…</p>
+      } @else if (contas().length === 0) {
+        <div class="estado-vazio"><span class="icone-vazio" aria-hidden="true">＋</span><h3>Nenhuma conta por aqui ainda</h3><p>Adicione sua primeira conta para começar a organizar seu dinheiro.</p></div>
+      } @else {
+        <ul class="lista-contas">
+          @for (conta of contas(); track conta.id) {
+            <li class="item-conta" [class.arquivada]="conta.arquivada_em">
+              <div class="icone-conta" aria-hidden="true">{{ conta.tipo === 'cartao_credito' ? '▤' : conta.tipo === 'investimento' ? '↗' : '◉' }}</div>
+              <div class="dados-conta">
+                <div class="nome-conta"><h3>{{ conta.nome }}</h3>@if (conta.arquivada_em) { <span class="etiqueta">Arquivada</span> }</div>
+                <p>{{ nomeTipo(conta.tipo) }} <span aria-hidden="true">·</span> {{ conta.tipo === 'cartao_credito' ? 'Dívida atual' : 'Saldo atual' }}</p>
+              </div>
+              <strong class="saldo">{{ conta.tipo === 'cartao_credito' && conta.saldo_atual_centavos > 0 ? '− ' : '' }}R$ {{ formatarCentavos(conta.saldo_atual_centavos) }}</strong>
+              <div class="acoes-conta">
+                @if (conta.arquivada_em) {
+                  <button type="button" class="acao-secundaria" (click)="reativar(conta)">Reativar</button>
+                } @else {
+                  <button type="button" class="acao-secundaria" (click)="editar(conta)">Editar</button>
+                  <button type="button" class="acao-secundaria" (click)="arquivar(conta)">Arquivar</button>
+                  <button type="button" class="acao-excluir" (click)="excluir(conta)" [attr.aria-label]="'Excluir ' + conta.nome">Excluir</button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <aside class="painel-formulario" aria-labelledby="titulo-formulario">
+      <p class="sobretitulo">NOVA CONTA</p>
+      <h2 id="titulo-formulario">{{ contaEmEdicao() ? 'Editar conta' : 'Adicionar conta' }}</h2>
+      <p class="descricao-formulario">{{ contaEmEdicao() ? 'Atualize os dados da sua conta.' : 'Leva só um instante para deixar tudo em ordem.' }}</p>
+
+      <form [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+        <label for="nome-conta">Nome da conta</label>
+        <input id="nome-conta" type="text" formControlName="nome" autocomplete="off" placeholder="Ex.: Conta do dia a dia" />
+
+        <label for="tipo-conta">Tipo de conta</label>
+        <select id="tipo-conta" formControlName="tipo">
+          @for (tipo of tiposConta; track tipo.valor) { <option [value]="tipo.valor">{{ tipo.rotulo }}</option> }
+        </select>
+
+        <label for="saldo-inicial">{{ formulario.controls.tipo.value === 'cartao_credito' ? 'Dívida inicial' : 'Saldo inicial' }}</label>
+        <div class="campo-valor"><span>R$</span><input id="saldo-inicial" type="text" inputmode="decimal" formControlName="saldoInicial" aria-describedby="ajuda-saldo" /></div>
+        <p id="ajuda-saldo" class="ajuda">Use vírgula para os centavos. Este valor não é uma movimentação.</p>
+
+        @if (erro() && formulario.invalid) { <p class="erro-campo" role="alert">{{ erro() }}</p> }
+        <button class="botao-principal" type="submit" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : contaEmEdicao() ? 'Salvar alterações' : 'Adicionar conta' }}</button>
+        @if (contaEmEdicao()) { <button class="botao-cancelar" type="button" (click)="cancelarEdicao()">Cancelar edição</button> }
+      </form>
+      <p class="nota-historico">Contas com histórico ou saldo inicial podem ser arquivadas para manter seus dados.</p>
+    </aside>
+  </div>
+</main>

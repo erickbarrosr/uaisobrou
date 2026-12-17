@@ -35,3 +35,5 @@ docs: explicar como executar o projeto
 Tipos comuns: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `build`, `ci`, `chore` e `perf`. O escopo é opcional. Escreva a descrição de forma curta e no imperativo, sem ponto final.
 
 O hook `commit-msg` valida automaticamente o formato antes de concluir cada commit.
+
+Execute `npm install` em `frontend/` para instalar as dependências e ativar o hook. Para registrar novamente o hook em um clone com as dependências instaladas, execute `npm run prepare` em `frontend/`.

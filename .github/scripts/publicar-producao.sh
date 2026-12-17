@@ -119,7 +119,8 @@ done
 bundle=$(baixar_do_candidato "/$arquivo_principal")
 url_supabase="https://$SUPABASE_REF_PRODUCAO.supabase.co"
 chave_publica=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' <<< "$bundle" | sort -u)
-if [[ "$bundle" != *"\"$url_supabase\""* || ! "$chave_publica" =~ ^sb_publishable_[A-Za-z0-9_-]+$ ]]; then
+if [[ "$bundle" != *"\"$url_supabase\""* && "$bundle" != *"'$url_supabase'"* && "$bundle" != *"\`$url_supabase\`"* ]] ||
+  [[ ! "$chave_publica" =~ ^sb_publishable_[A-Za-z0-9_-]+$ ]]; then
   echo 'O bundle não aponta ao Supabase de produção com uma chave publicável.' >&2
   exit 1
 fi

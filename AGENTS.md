@@ -37,7 +37,7 @@ Estas diretrizes se aplicam a todo o projeto. Use-as ao implementar e revisar mu
 - Use a GitHub CLI (`gh`) como interface padrão para operações hospedadas no GitHub, como consultar repositórios, pull requests e verificações, além de abrir e revisar pull requests. Use `git` somente para operações locais que `gh` não oferece, como criar branches, preparar arquivos, criar commits e enviar commits (`git push`).
 - Siga o GitHub Flow: crie uma branch para cada mudança, publique-a e abra um pull request para revisão antes de integrar o trabalho.
 - Nomeie branches como `<tipo>/<descricao-curta>`; use um tipo Conventional Commits e uma descrição em `kebab-case`, sem acentos ou espaços. Exemplos: `feat/resumo-mensal`, `fix/calculo-saldo` e `docs/fluxo-contribuicao`.
-- Não faça commits diretamente na branch `main`. Toda mudança deve chegar à `main` por um pull request aprovado.
+- Não faça commits diretamente na branch `main`. Toda mudança deve chegar à `main` por um pull request com os checks obrigatórios concluídos com sucesso. Enquanto o projeto tiver um único mantenedor, o autor pode integrar o próprio PR sem aprovação de outra pessoa.
 - Faça commits atômicos: cada commit deve conter uma mudança pequena, coerente e independente, fácil de revisar e, sempre que possível, funcional por si só.
 - Escreva mensagens no formato Conventional Commits: `<tipo>[escopo opcional]: <descrição curta>`.
 - Use tipos convencionais como `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `build`, `ci`, `chore` e `perf`. O escopo é opcional; mantenha a descrição curta, no imperativo e sem ponto final.

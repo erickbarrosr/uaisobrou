@@ -1,0 +1,44 @@
+name: Publicação em produção
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicacao-producao
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Migrar e publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment:
+      name: production
+      url: https://${{ vars.DOMINIO_PRODUCAO }}
+    env:
+      HUSKY: "0"
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      SUPABASE_REF_PRODUCAO: ${{ vars.SUPABASE_REF_PRODUCAO }}
+      DOMINIO_PRODUCAO: ${{ vars.DOMINIO_PRODUCAO }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "26"
+      - name: Preparar ferramentas de publicação
+        run: |
+          npm ci --prefix frontend
+          npm install --global vercel@69.4.0
+      - name: Migrar e publicar a revisão da main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: bash .github/scripts/publicar-producao.sh

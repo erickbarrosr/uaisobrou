@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+revisao_atual() {
+  local ponta_main
+  ponta_main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha') || exit 1
+  if [[ "$ponta_main" != "$GITHUB_SHA" ]]; then
+    echo "A revisão $GITHUB_SHA foi superada pela main ($ponta_main)."
+    return 1
+  fi
+}
+
+revisao_atual || exit 0
+
+: "${VERCEL_TOKEN:?Configure VERCEL_TOKEN no ambiente production do GitHub.}"
+: "${VERCEL_ORG_ID:?Configure VERCEL_ORG_ID no ambiente production do GitHub.}"
+: "${VERCEL_PROJECT_ID:?Configure VERCEL_PROJECT_ID no ambiente production do GitHub.}"
+: "${DOMINIO_PRODUCAO:?Configure DOMINIO_PRODUCAO no ambiente production do GitHub.}"
+: "${SUPABASE_DB_URL:?Configure SUPABASE_DB_URL no ambiente production do GitHub.}"
+: "${SUPABASE_REF_PRODUCAO:?Configure SUPABASE_REF_PRODUCAO no ambiente production do GitHub.}"
+
+node --input-type=module <<'JS'
+const referencia = process.env.SUPABASE_REF_PRODUCAO;
+const endereco = URL.parse(process.env.SUPABASE_DB_URL);
+const conexaoDireta = endereco?.hostname === `db.${referencia}.supabase.co` &&
+  endereco.username === 'postgres';
+const conexaoPooler = endereco?.hostname.endsWith('.pooler.supabase.com') &&
+  endereco.username === `postgres.${referencia}`;
+
+if (!/^[a-z]{20}$/.test(referencia) || !['postgres:', 'postgresql:'].includes(endereco?.protocol) ||
+    !(conexaoDireta || conexaoPooler) || endereco.pathname !== '/postgres' ||
+    !['', '5432'].includes(endereco.port) || !endereco.password) {
+  throw new Error('A conexão do banco deve apontar ao projeto Supabase de produção e usar a porta 5432.');
+}
+JS
+
+consultar_deploy() {
+  node --input-type=module - "$1" <<'JS'
+const identificador = process.argv[2];
+const endereco = new URL(`https://api.vercel.com/v13/deployments/${encodeURIComponent(identificador)}`);
+endereco.searchParams.set('teamId', process.env.VERCEL_ORG_ID);
+const resposta = await fetch(endereco, {
+  headers: { Authorization: `Bearer ${process.env.VERCEL_TOKEN}` },
+  signal: AbortSignal.timeout(15_000),
+});
+if (!resposta.ok) throw new Error(`Falha ao consultar deploy na Vercel (HTTP ${resposta.status}).`);
+const deploy = await resposta.json();
+if (deploy.projectId !== process.env.VERCEL_PROJECT_ID || deploy.target !== 'production') {
+  throw new Error('O deploy encontrado não pertence ao projeto e ambiente de produção esperados.');
+}
+console.log(JSON.stringify({ id: deploy.id, estado: deploy.readyState, revisao: deploy.meta?.revisaoPublicada }));
+JS
+}
+
+deploy_atual=$(consultar_deploy "$DOMINIO_PRODUCAO")
+if jq -e --arg revisao "$GITHUB_SHA" '.revisao == $revisao and .estado == "READY"' <<< "$deploy_atual" >/dev/null; then
+  echo "A revisão $GITHUB_SHA já está no domínio de produção."
+  exit 0
+fi
+
+revisao_atual || exit 0
+echo "Aplicando as migrações pendentes da revisão $GITHUB_SHA."
+frontend/node_modules/.bin/supabase db push --remote="$SUPABASE_DB_URL" --skip-vault --yes
+unset SUPABASE_DB_URL
+
+url_candidata=$(vercel deploy --prod --skip-domain --yes --meta "revisaoPublicada=$GITHUB_SHA")
+if [[ ! "$url_candidata" =~ ^https://[a-z0-9-]+\.vercel\.app$ ]]; then
+  echo 'A Vercel não retornou uma URL de deploy válida.' >&2
+  exit 1
+fi
+deploy_candidato=$(consultar_deploy "${url_candidata#https://}")
+id_candidato=$(jq -er --arg revisao "$GITHUB_SHA" \
+  'select(.revisao == $revisao and .estado == "READY") | .id' <<< "$deploy_candidato")
+printf 'Candidato %s (%s) para %s\n' "$id_candidato" "$url_candidata" "$GITHUB_SHA"
+
+baixar_do_candidato() {
+  vercel curl "$1" --deployment "$url_candidata" --fail --silent --show-error --max-time 30
+}
+
+pagina=$(baixar_do_candidato /)
+arquivo_principal=$(sed -nE 's/.*<script src="(main-[A-Za-z0-9]+\.js)"[^>]*>.*/\1/p' <<< "$pagina")
+[[ "$arquivo_principal" =~ ^main-[A-Za-z0-9]+\.js$ ]] || { echo 'Bundle Angular ausente no candidato.' >&2; exit 1; }
+for rota in /entrar /auth/confirmar /auth/recuperar; do
+  if [[ $(baixar_do_candidato "$rota") != "$pagina" ]]; then
+    echo "A rota $rota não retornou a página da aplicação." >&2
+    exit 1
+  fi
+done
+
+bundle=$(baixar_do_candidato "/$arquivo_principal")
+url_supabase="https://$SUPABASE_REF_PRODUCAO.supabase.co"
+chave_publica=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' <<< "$bundle" | sort -u)
+if [[ "$bundle" != *"\"$url_supabase\""* || ! "$chave_publica" =~ ^sb_publishable_[A-Za-z0-9_-]+$ ]]; then
+  echo 'O bundle não aponta ao Supabase de produção com uma chave publicável.' >&2
+  exit 1
+fi
+curl --fail --silent --show-error --max-time 30 --output /dev/null \
+  --header "apikey: $chave_publica" "$url_supabase/auth/v1/settings"
+
+revisao_atual || exit 0
+vercel promote "$id_candidato" --yes
+
+for tentativa in {1..10}; do
+  if deploy_atual=$(consultar_deploy "$DOMINIO_PRODUCAO") &&
+    jq -e --arg id "$id_candidato" '.id == $id' <<< "$deploy_atual" >/dev/null; then
+    printf 'Revisão %s publicada em https://%s (deploy %s).\n' "$GITHUB_SHA" "$DOMINIO_PRODUCAO" "$id_candidato"
+    exit 0
+  fi
+  sleep 2
+done
+
+echo 'A promoção foi solicitada, mas o domínio ainda não aponta ao candidato. Consulte o deploy antes de repetir.' >&2
+exit 1

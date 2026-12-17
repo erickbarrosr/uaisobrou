@@ -10,7 +10,7 @@
 
 - [x] 2.1 Comparar as nove migrações locais com o esquema e o histórico de `uaisobrou-homologacao`. Registrar o mapeamento e o resultado da comparação de funções, políticas, permissões e dados iniciais.
 - [x] 2.2 Reconciliar o histórico da homologação conforme o resultado da comparação. Confirmar que a lista de migrações remotas está alinhada ao Git, que o plano de aplicação não reaplica migrações antigas e que os dados de teste foram preservados.
-- [ ] 2.3 Configurar os valores públicos de Preview e a lista de callbacks no Supabase de homologação. Fazer o build hospedado rejeitar configuração ausente ou local e verificar a falha com variáveis inválidas. Confirmar em um PR o link para a revisão, os callbacks de autenticação e uma operação de teste persistida na homologação. Documentar o uso do banco compartilhado para quem abre PRs com migrações.
+- [x] 2.3 Configurar os valores públicos de Preview e a lista de callbacks no Supabase de homologação. Fazer o build hospedado rejeitar configuração ausente ou local e verificar a falha com variáveis inválidas. Confirmar em um PR o link para a revisão, os callbacks de autenticação e uma operação de teste persistida na homologação. Documentar o uso do banco compartilhado para quem abre PRs com migrações.
 
 ## 3. Banco e autenticação de produção
 

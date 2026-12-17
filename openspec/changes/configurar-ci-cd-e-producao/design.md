@@ -36,7 +36,7 @@ Manter `main` como branch de Production na Vercel e desativar o deploy Git autom
 
 ### Configurar Auth por ambiente
 
-Usar o domínio canônico como `site_url` no Supabase de produção e permitir os callbacks explícitos `/auth/confirmar` e `/auth/recuperar`. Em homologação, restringir as URLs aceitas ao projeto Vercel e às rotas usadas em Preview. Configurar SMTP de produção com remetente verificado e validar confirmação e recuperação com uma caixa externa à equipe. O Mailpit continua atendendo às verificações locais. [Redirecionamentos do Supabase Auth](https://supabase.com/docs/guides/auth/redirect-urls) · [SMTP do Supabase Auth](https://supabase.com/docs/guides/auth/auth-smtp)
+Usar o domínio canônico como `site_url` no Supabase de produção e permitir os callbacks explícitos `/auth/confirmar` e `/auth/recuperar`. Em homologação, restringir as URLs aceitas ao projeto Vercel e às rotas usadas em Preview. Usar o SMTP padrão do Supabase na primeira publicação e validar os fluxos com um endereço da equipe. O envio externo fica para a etapa de configuração de domínio próprio e Resend. O Mailpit continua atendendo às verificações locais. [Redirecionamentos do Supabase Auth](https://supabase.com/docs/guides/auth/redirect-urls) · [SMTP do Supabase Auth](https://supabase.com/docs/guides/auth/auth-smtp)
 
 ## Riscos e contrapartidas
 

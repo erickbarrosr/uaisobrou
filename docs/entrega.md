@@ -8,7 +8,7 @@ O `vercel.json` e o build Angular ficam em `frontend/`. Mantenha `SUPABASE_URL` 
 
 ## Produção
 
-O domínio configurado é `project-6y21c.vercel.app`. Na Vercel, o escopo Production usa o Supabase `uaisobrou-producao` e sua chave publicável. O `site_url` do Supabase Auth deve usar o domínio canônico com HTTPS. Cadastre as URLs completas de `/auth/confirmar` e `/auth/recuperar` e configure SMTP com um remetente verificado. Verifique o recebimento e os links em uma caixa de e-mail externa à equipe. [Configuração de SMTP do Supabase](https://supabase.com/docs/guides/auth/auth-smtp) · [URLs de redirecionamento](https://supabase.com/docs/guides/auth/redirect-urls)
+O domínio configurado é `uaisobrou.vercel.app`. Na Vercel, o escopo Production usa o Supabase `uaisobrou-producao` e sua chave publicável. O `site_url` do Supabase Auth deve usar o domínio canônico com HTTPS. Cadastre as URLs completas de `/auth/confirmar` e `/auth/recuperar`. Nesta etapa, o SMTP padrão do Supabase atende apenas aos endereços da equipe. Para abrir o cadastro ao público, configure SMTP próprio com remetente verificado e valide o envio para uma caixa externa. [Configuração de SMTP do Supabase](https://supabase.com/docs/guides/auth/auth-smtp) · [URLs de redirecionamento](https://supabase.com/docs/guides/auth/redirect-urls)
 
 O ambiente `production` do GitHub aceita deploys da `main`. Configure os seguintes valores nele.
 

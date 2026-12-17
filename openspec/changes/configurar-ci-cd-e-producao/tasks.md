@@ -15,7 +15,7 @@
 ## 3. Banco e autenticação de produção
 
 - [x] 3.1 Provisionar ou identificar o Supabase dedicado a Production e preparar as variáveis públicas da Vercel e as credenciais do ambiente `production` no GitHub. Confirmar em inspeção que Preview e Production apontam para projetos diferentes e que as credenciais operacionais estão disponíveis somente ao fluxo de produção.
-- [ ] 3.2 Validar o domínio canônico e configurar `site_url`, URLs exatas de confirmação e recuperação e SMTP com remetente verificado. Conferir a lista de redirecionamentos e testar o envio do Supabase para uma caixa externa à equipe. Documentar a configuração necessária sem registrar credenciais.
+- [ ] 3.2 Validar o domínio canônico e configurar `site_url`, URLs exatas de confirmação e recuperação e manter o SMTP padrão do Supabase. Conferir a lista de redirecionamentos e testar o envio para uma caixa da equipe. Documentar a configuração necessária sem registrar credenciais.
 
 ## 4. Publicação e recuperação
 

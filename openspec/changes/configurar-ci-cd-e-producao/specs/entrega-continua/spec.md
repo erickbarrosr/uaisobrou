@@ -40,8 +40,8 @@ O fluxo de publicação SHALL selecionar revisões da `main` e atribuir o domín
 - **THEN** a execução antiga termina sem promover sua revisão e a execução da revisão mais recente pode aplicar as migrações pendentes.
 
 ### Requirement: Autenticação no domínio de produção
-O ambiente de produção SHALL enviar e-mails de confirmação e recuperação a usuários da aplicação e direcionar os links de autenticação às rotas permitidas do domínio de produção.
+O ambiente de produção SHALL enviar e-mails de confirmação e recuperação a usuários da equipe nesta etapa e direcionar os links de autenticação às rotas permitidas do domínio de produção.
 
 #### Scenario: Confirmação e recuperação em produção
-- **WHEN** uma pessoa com um e-mail externo à equipe cadastra uma conta ou solicita recuperação de senha
+- **WHEN** uma pessoa com um e-mail da equipe cadastra uma conta ou solicita recuperação de senha
 - **THEN** recebe a mensagem correspondente e consegue concluir a ação no endereço de produção.

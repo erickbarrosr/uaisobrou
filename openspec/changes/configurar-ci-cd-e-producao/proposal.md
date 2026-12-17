@@ -6,7 +6,7 @@ A Vercel já publica a `main` em Production e as branches de trabalho em Preview
 
 ## O que muda
 
-- Executar build, testes do Angular e testes SQL em PRs para a `main`. Proteger a `main` com PR aprovado e verificações obrigatórias.
+- Executar build, testes do Angular e testes SQL em PRs para a `main`. Proteger a `main` com PR e verificações obrigatórias, com zero aprovações exigidas.
 - Usar o Preview automático da Vercel nas branches de trabalho, inicialmente com o Supabase de homologação compartilhado e dados de teste.
 - Preparar um Supabase separado para Production e configurar as URLs de autenticação e o envio de e-mails de confirmação e recuperação.
 - A partir do merge na `main`, publicar o frontend de produção após as migrações da mesma revisão concluírem com sucesso. Documentar como verificar a publicação e recuperar uma falha.

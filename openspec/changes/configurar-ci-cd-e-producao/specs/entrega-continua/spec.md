@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Permitir que a equipe valide mudanças em Preview e publique revisões aprovadas da `main`, com dados de produção isolados e banco compatível com a versão em uso.
+Permitir que a equipe valide mudanças em Preview e publique revisões validadas pelo CI da `main`, com dados de produção isolados e banco compatível com a versão em uso.
 
 ## ADDED Requirements
 
 ### Requirement: Verificações obrigatórias antes do merge
-O repositório SHALL aceitar alterações na `main` via pull request aprovado, com build do frontend, testes do frontend e testes do banco bem-sucedidos.
+O repositório SHALL aceitar alterações na `main` via pull request atualizado em relação à base, com build do frontend, testes do frontend e testes do banco bem-sucedidos. No fluxo individual, o autor pode integrar o PR sem aprovação de outra pessoa.
 
 #### Scenario: Pull request novo ou atualizado
 - **WHEN** um pull request para a `main` é aberto ou atualizado
-- **THEN** o GitHub exibe o resultado das verificações da revisão avaliada e impede o merge enquanto faltar aprovação ou algum check obrigatório estiver pendente ou tiver falhado.
+- **THEN** o GitHub exibe o resultado das verificações da revisão avaliada e impede o merge enquanto algum check obrigatório estiver pendente ou tiver falhado.
 
 #### Scenario: Tentativa de push direto
 - **WHEN** uma pessoa tenta enviar um commit diretamente à `main`
@@ -28,7 +28,7 @@ A Vercel SHALL publicar as branches de trabalho em Preview e disponibilizar o li
 O fluxo de publicação SHALL selecionar revisões da `main` e atribuir o domínio de produção a uma revisão somente após a conclusão bem-sucedida das migrações correspondentes, a validação do deploy e a confirmação de que essa revisão ainda é elegível para publicação.
 
 #### Scenario: Merge pronto para publicação
-- **WHEN** um pull request aprovado é integrado à `main` e as etapas de produção concluem com sucesso
+- **WHEN** um pull request com CI aprovado é integrado à `main` e as etapas de produção concluem com sucesso
 - **THEN** o domínio de produção serve o frontend daquela revisão com o esquema esperado no banco de produção.
 
 #### Scenario: Falha antes da publicação

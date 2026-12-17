@@ -4,7 +4,7 @@
 
 - [x] 1.1 Criar o workflow de PR para a `main`, com Node.js 26, `npm ci`, build e testes Angular em `frontend/`. Verificar os resultados do build e dos testes em um PR.
 - [x] 1.2 Adicionar um job que inicie o Supabase local com Docker no runner, aplique as migrações e execute os testes pgTAP. Confirmar que o job recria o esquema a partir do Git, passa sem credenciais remotas e falha se uma asserção falhar.
-- [ ] 1.3 Confirmar que há um revisor elegível e proteger a `main` via `gh` após os checks terem sido publicados. Verificar que push direto, ausência de aprovação e check com falha bloqueiam o merge e atualizar `CONTRIBUTING.md` com o fluxo.
+- [x] 1.3 Proteger a `main` via `gh` com PR obrigatório, zero aprovações e checks de frontend e banco. Verificar as regras efetivas da branch e os checks obrigatórios no PR e atualizar `CONTRIBUTING.md` com o fluxo individual.
 
 ## 2. Homologação e Preview
 
@@ -25,7 +25,7 @@
 
 ## 5. Verificação integrada
 
-- [ ] 5.1 Acompanhar um PR de ponta a ponta. Confirmar checks obrigatórios e aprovação, Preview com dados isolados e, após o merge, correspondência entre SHA na `main`, histórico de migrações e deploy no domínio de produção. Testar confirmação de cadastro, login e recuperação de senha no domínio publicado.
+- [ ] 5.1 Acompanhar um PR de ponta a ponta. Confirmar checks obrigatórios, Preview com dados isolados e, após o merge, correspondência entre SHA na `main`, histórico de migrações e deploy no domínio de produção. Testar confirmação de cadastro, login e recuperação de senha no domínio publicado.
 
 ## Registro da reconciliação de homologação
 

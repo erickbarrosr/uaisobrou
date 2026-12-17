@@ -16,7 +16,7 @@ O Supabase `uaisobrou-homologacao` está ativo. As nove migrações registradas 
 
 ### Usar GitHub Actions para CI e manter a integração Git para Preview
 
-O workflow de `pull_request` para a `main` instala dependências com `npm ci` em `frontend/` e usa Node.js 26 para acompanhar a Vercel. Executa `npm run build` e `npm test -- --watch=false`. Em outro job, inicia o Supabase local com Docker usando o CLI fixado pelo lockfile, aplica as migrações em uma instância limpa e executa `npm run supabase:test`. Os jobs têm nomes estáveis, executam em PRs de forks e usam somente configuração local ou de teste, sem acesso a credenciais hospedadas. Após observar um primeiro run, as verificações passam a ser obrigatórias em uma regra da `main` que exige PR e aprovação.
+O workflow de `pull_request` para a `main` instala dependências com `npm ci` em `frontend/` e usa Node.js 26 para acompanhar a Vercel. Executa `npm run build` e `npm test -- --watch=false`. Em outro job, inicia o Supabase local com Docker usando o CLI fixado pelo lockfile, aplica as migrações em uma instância limpa e executa `npm run supabase:test`. Os jobs têm nomes estáveis, executam em PRs de forks e usam somente configuração local ou de teste, sem acesso a credenciais hospedadas. Após observar um primeiro run, as verificações passam a ser obrigatórias em uma regra da `main` que exige PR atualizado em relação à base e permite que o único mantenedor faça o merge sem outro revisor.
 
 Os pushes das branches de trabalho continuam gerando Preview pela integração Git da Vercel. Confirmar `frontend/` como diretório raiz do projeto Vercel e preservar os rewrites das rotas Angular. `SUPABASE_URL` e `SUPABASE_ANON_KEY` são definidos por ambiente e entram no bundle durante o build. O build hospedado falha se faltar configuração ou se a URL resolver para o ambiente local. O desenvolvimento local continua usando as opções já previstas pelo projeto.
 
@@ -46,6 +46,6 @@ Usar o domínio canônico como `site_url` no Supabase de produção e permitir o
 
 ## Plano de implantação e recuperação
 
-Publicar e exercitar o CI, ativar a proteção da `main` e confirmar um Preview ligado à homologação. Provisionar o Supabase de produção, configurar Auth e o ambiente de credenciais no GitHub antes de ativar o novo fluxo. Validar a primeira publicação via PR aprovado e registrar o commit, a migração e o deploy que chegaram ao domínio.
+Publicar e exercitar o CI, ativar a proteção da `main` e confirmar um Preview ligado à homologação. Provisionar o Supabase de produção, configurar Auth e o ambiente de credenciais no GitHub antes de ativar o novo fluxo. Validar a primeira publicação via PR com CI aprovado e registrar o commit, a migração e o deploy que chegaram ao domínio.
 
 Se uma etapa falhar antes da promoção, manter o deploy atual, investigar o histórico do banco e retomar a revisão elegível. Se o problema aparecer após a promoção, restaurar um deploy anterior compatível na Vercel. Para falhas no esquema, preparar uma migração corretiva ou usar o procedimento de restauração do banco conforme o incidente. A recuperação do frontend e a recuperação do banco têm registros e passos próprios.

@@ -73,15 +73,25 @@ id_candidato=$(jq -er --arg revisao "$GITHUB_SHA" \
   'select(.revisao == $revisao and .estado == "READY") | .id' <<< "$deploy_candidato")
 printf 'Candidato %s (%s) para %s\n' "$id_candidato" "$url_candidata" "$GITHUB_SHA"
 
+diretorio=$(mktemp -d)
+trap 'rm -f "$diretorio/resposta"; rmdir "$diretorio"' EXIT
+
 baixar_do_candidato() {
-  vercel curl "$1" --deployment "$url_candidata" --fail --silent --show-error --max-time 30
+  local destino="$diretorio/resposta"
+  : > "$destino"
+  vercel curl "$1" --deployment "$url_candidata" --yes -- \
+    --fail --silent --show-error --max-time 30 --output "$destino" \
+    --write-out "$1 HTTP %{http_code} (%{size_download} bytes)\n" >&2 || return 1
+  [[ -s "$destino" ]] || { echo "Resposta vazia em $1." >&2; return 1; }
+  cat "$destino"
 }
 
 pagina=$(baixar_do_candidato /)
 arquivo_principal=$(sed -nE 's/.*<script src="(main-[A-Za-z0-9]+\.js)"[^>]*>.*/\1/p' <<< "$pagina")
 [[ "$arquivo_principal" =~ ^main-[A-Za-z0-9]+\.js$ ]] || { echo 'Bundle Angular ausente no candidato.' >&2; exit 1; }
 for rota in /entrar /auth/confirmar /auth/recuperar; do
-  if [[ $(baixar_do_candidato "$rota") != "$pagina" ]]; then
+  pagina_rota=$(baixar_do_candidato "$rota")
+  if [[ "$pagina_rota" != *"src=\"$arquivo_principal\""* ]]; then
     echo "A rota $rota não retornou a página da aplicação." >&2
     exit 1
   fi

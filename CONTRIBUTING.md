@@ -6,6 +6,8 @@ O projeto segue o GitHub Flow e usa a GitHub CLI (`gh`) como interface padrão p
 
 Crie uma branch para cada mudança, publique a branch e abra um pull request para revisão antes de integrar o trabalho. Commits diretamente na `main` são proibidos; toda mudança deve chegar à `main` por um pull request aprovado.
 
+Nos PRs para a `main`, acompanhe `Build e testes do frontend` e `Migrações e testes do banco` no GitHub. Abra o link de Preview da Vercel para verificar a mudança integrada ao Supabase de homologação, usando contas e dados de teste. Quando um PR alterar o banco, exercite as migrações no Supabase local e coordene com a equipe qualquer atualização no banco compartilhado. Consulte o [guia de entrega](docs/entrega.md).
+
 Use o formato `<tipo>/<descricao-curta>` para nomes de branch. Escolha um tipo Conventional Commits e escreva a descrição em `kebab-case`, sem acentos ou espaços.
 
 ```text

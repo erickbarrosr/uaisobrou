@@ -73,17 +73,36 @@ id_candidato=$(jq -er --arg revisao "$GITHUB_SHA" \
   'select(.revisao == $revisao and .estado == "READY") | .id' <<< "$deploy_candidato")
 printf 'Candidato %s (%s) para %s\n' "$id_candidato" "$url_candidata" "$GITHUB_SHA"
 
+# A autorização expira em cinco minutos e vale somente para este deploy.
+autorizacao=$(node --input-type=module - "$id_candidato" <<'JS'
+const url = new URL(`https://api.vercel.com/aliases/${encodeURIComponent(process.argv[2])}/protection-bypass`);
+url.searchParams.set('teamId', process.env.VERCEL_ORG_ID);
+const resposta = await fetch(url, {
+  method: 'PATCH',
+  headers: { Authorization: `Bearer ${process.env.VERCEL_TOKEN}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ ttl: 300 }),
+  signal: AbortSignal.timeout(15_000),
+});
+if (!resposta.ok) throw new Error(`Autorização do candidato falhou (HTTP ${resposta.status}).`);
+const { protectionBypass } = await resposta.json();
+const chaves = Object.entries(protectionBypass).filter(([, acesso]) =>
+  acesso.scope === 'shareable-link' && acesso.expires > Date.now() / 1000 &&
+  acesso.expires - acesso.createdAt / 1000 <= 301);
+if (chaves.length !== 1) throw new Error('Não foi possível identificar o acesso temporário.');
+console.log(chaves[0][0]);
+JS
+)
+echo "::add-mask::$autorizacao"
 diretorio=$(mktemp -d)
-trap 'rm -f "$diretorio/resposta"; rmdir "$diretorio"' EXIT
+trap 'rm -f "$diretorio/cookies"; rmdir "$diretorio"' EXIT
+
+# Guarde o cookie e faça as próximas consultas sempre no mesmo host.
+curl --fail --silent --show-error --max-time 30 --cookie-jar "$diretorio/cookies" \
+  --output /dev/null "$url_candidata/?_vercel_share=$autorizacao"
 
 baixar_do_candidato() {
-  local destino="$diretorio/resposta"
-  : > "$destino"
-  vercel curl "$1" --deployment "$url_candidata" --yes -- \
-    --fail --silent --show-error --max-time 30 --output "$destino" \
-    --write-out "$1 HTTP %{http_code} (%{size_download} bytes)\n" >&2 || return 1
-  [[ -s "$destino" ]] || { echo "Resposta vazia em $1." >&2; return 1; }
-  cat "$destino"
+  curl --fail --silent --show-error --max-time 30 --cookie "$diretorio/cookies" \
+    --write-out "%{stderr}$1 HTTP %{http_code} (%{size_download} bytes)\n" "$url_candidata$1"
 }
 
 pagina=$(baixar_do_candidato /)

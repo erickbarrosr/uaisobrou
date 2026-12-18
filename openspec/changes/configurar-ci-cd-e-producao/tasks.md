@@ -15,7 +15,7 @@
 ## 3. Banco e autenticação de produção
 
 - [x] 3.1 Provisionar ou identificar o Supabase dedicado a Production e preparar as variáveis públicas da Vercel e as credenciais do ambiente `production` no GitHub. Confirmar em inspeção que Preview e Production apontam para projetos diferentes e que as credenciais operacionais estão disponíveis somente ao fluxo de produção.
-- [ ] 3.2 Validar o domínio canônico e configurar `site_url`, URLs exatas de confirmação e recuperação e manter o SMTP padrão do Supabase. Conferir a lista de redirecionamentos e testar o envio para uma caixa da equipe. Documentar a configuração necessária sem registrar credenciais.
+- [x] 3.2 Validar o domínio canônico e configurar `site_url`, URLs exatas de confirmação e recuperação e manter o SMTP padrão do Supabase. Conferir a lista de redirecionamentos e testar o envio para uma caixa da equipe. Documentar a configuração necessária sem registrar credenciais.
 
 ## 4. Publicação e recuperação
 
@@ -25,7 +25,7 @@
 
 ## 5. Verificação integrada
 
-- [ ] 5.1 Acompanhar um PR de ponta a ponta. Confirmar checks obrigatórios, Preview com dados isolados e, após o merge, correspondência entre SHA na `main`, histórico de migrações e deploy no domínio de produção. Testar confirmação de cadastro, login e recuperação de senha no domínio publicado.
+- [x] 5.1 Acompanhar um PR de ponta a ponta. Confirmar checks obrigatórios, Preview com dados isolados e, após o merge, correspondência entre SHA na `main`, histórico de migrações e deploy no domínio de produção. Testar confirmação de cadastro, login e recuperação de senha no domínio publicado.
 
 ## Registro da reconciliação de homologação
 
@@ -49,4 +49,6 @@ Uma atualização atômica alterou apenas a coluna `version` das entradas corres
 
 A [publicação de f5fab33](https://github.com/erickbarrosr/uaisobrou/actions/runs/50187087288) confirmou as nove migrações já aplicadas e promoveu uma vez o candidato validado. O domínio uaisobrou.vercel.app apontou para o deploy dpl_BvxDmvVwBMBvADN5kjBjBioP8BHG. A página inicial, a entrada e os dois callbacks retornaram HTTP 200 com o mesmo arquivo JavaScript, configurado para o projeto de produção.
 
-No ensaio de recuperação de falha anterior à promoção, as migrações foram preservadas. O frontend original de 0a40600 apontava para localhost e foi descartado como opção de restauração. A correção seguiu por PR. A [reexecução de 601e109](https://github.com/erickbarrosr/uaisobrou/actions/runs/50186577844/attempts/2) reconheceu a revisão superada e encerrou antes das migrações e da promoção. O ensaio não envolveu restaurar dados nem trocar o domínio. A confirmação por e-mail, o login e a recuperação de senha ainda dependem da conta da equipe.
+No ensaio de recuperação de falha anterior à promoção, as migrações foram preservadas. O frontend original de 0a40600 apontava para localhost e foi descartado como opção de restauração. A correção seguiu por PR. A [reexecução de 601e109](https://github.com/erickbarrosr/uaisobrou/actions/runs/50186577844/attempts/2) reconheceu a revisão superada e encerrou antes das migrações e da promoção. O ensaio não envolveu restaurar dados nem trocar o domínio.
+
+O responsável pelo projeto confirmou o cadastro, o login e a recuperação de senha em `uaisobrou.vercel.app`, usando o SMTP padrão do Supabase para a conta da equipe.

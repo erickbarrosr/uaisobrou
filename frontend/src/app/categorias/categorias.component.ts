@@ -1,11 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { CategoriaFinanceira, CategoriasService, TipoCategoria } from './categorias.service';
 
 @Component({
   selector: 'app-categorias',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule],
   templateUrl: './categorias.component.html',
   styleUrl: './categorias.component.scss',
 })

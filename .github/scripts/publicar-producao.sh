@@ -94,18 +94,36 @@ JS
 )
 echo "::add-mask::$autorizacao"
 diretorio=$(mktemp -d)
-trap 'rm -f "$diretorio/cookies"; rmdir "$diretorio"' EXIT
+trap 'rm -f "$diretorio/cookies" "$diretorio/resposta"; rmdir "$diretorio"' EXIT
 
-# Guarde o cookie e faça as próximas consultas sempre no mesmo host.
-curl --fail --silent --show-error --max-time 30 --cookie-jar "$diretorio/cookies" \
-  --output /dev/null "$url_candidata/?_vercel_share=$autorizacao"
-
-baixar_do_candidato() {
-  curl --fail --silent --show-error --max-time 30 --cookie "$diretorio/cookies" \
-    --write-out "%{stderr}$1 HTTP %{http_code} (%{size_download} bytes)\n" "$url_candidata$1"
+autorizar_candidato() {
+  # Não siga redirecionamentos com a credencial. O cookie vale no host do candidato.
+  : > "$diretorio/cookies"
+  curl --silent --show-error --max-time 15 --cookie-jar "$diretorio/cookies" \
+    --output /dev/null "$url_candidata/?_vercel_share=$autorizacao"
 }
 
-pagina=$(baixar_do_candidato /)
+baixar_do_candidato() {
+  local status_http
+  status_http=$(curl --silent --show-error --max-time 15 --cookie "$diretorio/cookies" \
+    --output "$diretorio/resposta" --write-out '%{http_code}' "$url_candidata$1") || return 1
+  printf '%s HTTP %s\n' "$1" "$status_http" >&2
+  [[ "$status_http" == 200 ]] || return 1
+  cat "$diretorio/resposta"
+}
+
+# A autorização temporária pode levar alguns segundos para valer na rede da Vercel.
+pagina=''
+for tentativa in {1..12}; do
+  if autorizar_candidato && pagina=$(baixar_do_candidato /); then
+    break
+  fi
+  if [[ "$tentativa" == 12 ]]; then
+    echo 'A aplicação candidata não respondeu com HTTP 200 após as tentativas de autenticação.' >&2
+    exit 1
+  fi
+  sleep 5
+done
 arquivo_principal=$(sed -nE 's/.*<script src="(main-[A-Za-z0-9]+\.js)"[^>]*>.*/\1/p' <<< "$pagina")
 [[ "$arquivo_principal" =~ ^main-[A-Za-z0-9]+\.js$ ]] || { echo 'Bundle Angular ausente no candidato.' >&2; exit 1; }
 for rota in /entrar /auth/confirmar /auth/recuperar; do

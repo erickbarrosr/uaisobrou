@@ -88,6 +88,36 @@ registrar_tag() {
   printf 'Tag %s já aponta para %s.\n' "$tag" "$revisao_publicada"
 }
 
+registrar_release() {
+  local versao_publicada=$1 revisao_publicada=$2 id_deploy=$3
+  local tag="v$versao_publicada" link_release estado_release erro_release
+
+  if ! gh release view "$tag" --json isDraft,url --jq '[.isDraft, .url] | @tsv' >/dev/null 2>&1; then
+    if erro_release=$(gh release create "$tag" --verify-tag --generate-notes --title "$tag" 2>&1); then
+      printf '%s\n' "$erro_release"
+    elif ! gh release view "$tag" --json isDraft,url >/dev/null 2>&1; then
+      printf 'Falha ao criar a Release %s após publicar o deploy %s (%s). %s\n' \
+        "$tag" "$id_deploy" "$revisao_publicada" "$erro_release" >&2
+      return 1
+    fi
+  fi
+
+  local release
+  if ! release=$(gh release view "$tag" --json isDraft,url --jq '[.isDraft, .url] | @tsv'); then
+    printf 'Falha ao consultar a Release %s do deploy %s (%s).\n' \
+      "$tag" "$id_deploy" "$revisao_publicada" >&2
+    return 1
+  fi
+  IFS=$'\t' read -r estado_release link_release <<< "$release"
+  if [[ "$estado_release" == true || -z "$link_release" ]]; then
+    printf 'A Release %s ainda está em rascunho para o deploy %s (%s).\n' \
+      "$tag" "$id_deploy" "$revisao_publicada" >&2
+    return 1
+  fi
+  printf 'Release %s publicada para %s (deploy %s): %s\n' \
+    "$tag" "$revisao_publicada" "$id_deploy" "$link_release"
+}
+
 deploy_atual=$(consultar_deploy "$DOMINIO_PRODUCAO")
 if jq -e --arg revisao "$GITHUB_SHA" '.revisao == $revisao' <<< "$deploy_atual" >/dev/null; then
   if ! id_ativo=$(identificar_deploy_da_revisao "$deploy_atual"); then
@@ -95,6 +125,7 @@ if jq -e --arg revisao "$GITHUB_SHA" '.revisao == $revisao' <<< "$deploy_atual" 
     exit 1
   fi
   registrar_tag "$versao" "$GITHUB_SHA" "$id_ativo"
+  registrar_release "$versao" "$GITHUB_SHA" "$id_ativo"
   exit 0
 fi
 
@@ -241,6 +272,7 @@ for tentativa in {1..10}; do
     id_ativo=$(identificar_deploy_da_revisao "$deploy_atual") && [[ "$id_ativo" == "$id_candidato" ]]; then
     printf 'Versão %s (%s) publicada em https://%s (deploy %s).\n' "$versao" "$GITHUB_SHA" "$DOMINIO_PRODUCAO" "$id_candidato"
     registrar_tag "$versao" "$GITHUB_SHA" "$id_ativo"
+    registrar_release "$versao" "$GITHUB_SHA" "$id_ativo"
     exit 0
   fi
   sleep 2

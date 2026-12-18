@@ -10,12 +10,114 @@ revisao_atual() {
   fi
 }
 
-revisao_atual || exit 0
-
 : "${VERCEL_TOKEN:?Configure VERCEL_TOKEN no ambiente production do GitHub.}"
 : "${VERCEL_ORG_ID:?Configure VERCEL_ORG_ID no ambiente production do GitHub.}"
 : "${VERCEL_PROJECT_ID:?Configure VERCEL_PROJECT_ID no ambiente production do GitHub.}"
 : "${DOMINIO_PRODUCAO:?Configure DOMINIO_PRODUCAO no ambiente production do GitHub.}"
+
+consultar_deploy() {
+  node --input-type=module - "$1" <<'JS'
+const identificador = process.argv[2];
+const endereco = new URL(`https://api.vercel.com/v13/deployments/${encodeURIComponent(identificador)}`);
+endereco.searchParams.set('teamId', process.env.VERCEL_ORG_ID);
+const resposta = await fetch(endereco, {
+  headers: { Authorization: `Bearer ${process.env.VERCEL_TOKEN}` },
+  signal: AbortSignal.timeout(15_000),
+});
+if (!resposta.ok) throw new Error(`Falha ao consultar deploy na Vercel (HTTP ${resposta.status}).`);
+const deploy = await resposta.json();
+if (deploy.projectId !== process.env.VERCEL_PROJECT_ID || deploy.target !== 'production') {
+  throw new Error('O deploy encontrado não pertence ao projeto e ambiente de produção esperados.');
+}
+console.log(JSON.stringify({
+  id: deploy.id,
+  estado: deploy.readyState,
+  revisao: deploy.meta?.revisaoPublicada,
+  versao: deploy.meta?.versaoPublicada,
+}));
+JS
+}
+
+versao=$(jq -er '.version | strings' frontend/package.json)
+formato_versao='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+if [[ ! "$versao" =~ $formato_versao ]]; then
+  echo 'A versão de produção deve usar o formato major.minor.patch.' >&2
+  exit 1
+fi
+
+identificar_deploy_da_revisao() {
+  jq -er --arg revisao "$GITHUB_SHA" --arg versao "$versao" \
+    'select(.revisao == $revisao and .versao == $versao and .estado == "READY") | .id | strings | select(length > 0)' <<< "$1"
+}
+
+consultar_objeto_tag() {
+  local tag=$1
+  gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" |
+    jq -c --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref) | .object'
+}
+
+registrar_tag() {
+  local versao_publicada=$1 revisao_publicada=$2 id_deploy=$3
+  local tag="v$versao_publicada" objeto sha_tag erro
+
+  printf 'Registrando %s para %s (deploy %s).\n' "$tag" "$revisao_publicada" "$id_deploy"
+  objeto=$(consultar_objeto_tag "$tag") || return 1
+  if [[ -z "$objeto" ]]; then
+    if erro=$(gh api --silent --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+      -f "ref=refs/tags/$tag" -f "sha=$revisao_publicada" 2>&1); then
+      printf 'Tag %s criada.\n' "$tag"
+      return 0
+    fi
+
+    objeto=$(consultar_objeto_tag "$tag") || return 1
+    if [[ -z "$objeto" ]]; then
+      printf 'Falha ao criar a tag %s para o deploy %s. %s\n' "$tag" "$id_deploy" "$erro" >&2
+      return 1
+    fi
+  fi
+
+  while [[ $(jq -r '.type' <<< "$objeto") == tag ]]; do
+    sha_tag=$(jq -er '.sha' <<< "$objeto") || return 1
+    objeto=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha_tag" --jq '.object') || return 1
+  done
+  if ! jq -e --arg sha "$revisao_publicada" '.type == "commit" and .sha == $sha' <<< "$objeto" >/dev/null; then
+    printf 'Conflito: a tag %s já existe em outro objeto Git. Tag preservada.\n' "$tag" >&2
+    return 1
+  fi
+
+  printf 'Tag %s já aponta para %s.\n' "$tag" "$revisao_publicada"
+}
+
+deploy_atual=$(consultar_deploy "$DOMINIO_PRODUCAO")
+if jq -e --arg revisao "$GITHUB_SHA" '.revisao == $revisao' <<< "$deploy_atual" >/dev/null; then
+  if ! id_ativo=$(identificar_deploy_da_revisao "$deploy_atual"); then
+    echo "O deploy ativo não está pronto com a revisão $GITHUB_SHA e a versão $versao." >&2
+    exit 1
+  fi
+  registrar_tag "$versao" "$GITHUB_SHA" "$id_ativo"
+  exit 0
+fi
+
+revisao_atual || exit 0
+
+# A tag pendente precisa ser registrada enquanto o deploy ainda está no domínio.
+if jq -e '.versao != null' <<< "$deploy_atual" >/dev/null; then
+  versao_ativa=$(jq -er '.versao | strings' <<< "$deploy_atual")
+  revisao_ativa=$(jq -er '.revisao | strings' <<< "$deploy_atual")
+  id_ativo=$(jq -er 'select(.estado == "READY") | .id | strings | select(length > 0)' <<< "$deploy_atual")
+  if [[ ! "$versao_ativa" =~ $formato_versao || ! "$revisao_ativa" =~ ^[a-f0-9]{40}$ ]]; then
+    echo "Versão ou revisão inválida nos metadados do deploy ativo $id_ativo." >&2
+    exit 1
+  fi
+  versao_no_git=$(gh api "repos/$GITHUB_REPOSITORY/contents/frontend/package.json?ref=$revisao_ativa" \
+    --jq '.content' | base64 --decode | jq -er '.version | strings')
+  if [[ "$versao_no_git" != "$versao_ativa" ]]; then
+    echo "A versão do deploy ativo $id_ativo diverge do manifesto em $revisao_ativa." >&2
+    exit 1
+  fi
+  registrar_tag "$versao_ativa" "$revisao_ativa" "$id_ativo"
+fi
+
 : "${SUPABASE_DB_URL:?Configure SUPABASE_DB_URL no ambiente production do GitHub.}"
 : "${SUPABASE_REF_PRODUCAO:?Configure SUPABASE_REF_PRODUCAO no ambiente production do GitHub.}"
 
@@ -34,44 +136,30 @@ if (!/^[a-z]{20}$/.test(referencia) || !['postgres:', 'postgresql:'].includes(en
 }
 JS
 
-consultar_deploy() {
-  node --input-type=module - "$1" <<'JS'
-const identificador = process.argv[2];
-const endereco = new URL(`https://api.vercel.com/v13/deployments/${encodeURIComponent(identificador)}`);
-endereco.searchParams.set('teamId', process.env.VERCEL_ORG_ID);
-const resposta = await fetch(endereco, {
-  headers: { Authorization: `Bearer ${process.env.VERCEL_TOKEN}` },
-  signal: AbortSignal.timeout(15_000),
-});
-if (!resposta.ok) throw new Error(`Falha ao consultar deploy na Vercel (HTTP ${resposta.status}).`);
-const deploy = await resposta.json();
-if (deploy.projectId !== process.env.VERCEL_PROJECT_ID || deploy.target !== 'production') {
-  throw new Error('O deploy encontrado não pertence ao projeto e ambiente de produção esperados.');
-}
-console.log(JSON.stringify({ id: deploy.id, estado: deploy.readyState, revisao: deploy.meta?.revisaoPublicada }));
-JS
-}
-
-deploy_atual=$(consultar_deploy "$DOMINIO_PRODUCAO")
-if jq -e --arg revisao "$GITHUB_SHA" '.revisao == $revisao and .estado == "READY"' <<< "$deploy_atual" >/dev/null; then
-  echo "A revisão $GITHUB_SHA já está no domínio de produção."
-  exit 0
-fi
+(
+  unset GH_TOKEN SUPABASE_DB_URL VERCEL_TOKEN
+  npm ci --prefix frontend
+  npm install --global vercel@69.4.0
+)
 
 revisao_atual || exit 0
 echo "Aplicando as migrações pendentes da revisão $GITHUB_SHA."
-frontend/node_modules/.bin/supabase db push --remote="$SUPABASE_DB_URL" --skip-vault --yes
+env -u GH_TOKEN -u VERCEL_TOKEN frontend/node_modules/.bin/supabase \
+  db push --remote="$SUPABASE_DB_URL" --skip-vault --yes
 unset SUPABASE_DB_URL
 
-url_candidata=$(vercel deploy --prod --skip-domain --yes --meta "revisaoPublicada=$GITHUB_SHA")
+url_candidata=$(env -u GH_TOKEN vercel deploy --prod --skip-domain --yes \
+  --meta "revisaoPublicada=$GITHUB_SHA" --meta "versaoPublicada=$versao")
 if [[ ! "$url_candidata" =~ ^https://[a-z0-9-]+\.vercel\.app$ ]]; then
   echo 'A Vercel não retornou uma URL de deploy válida.' >&2
   exit 1
 fi
 deploy_candidato=$(consultar_deploy "${url_candidata#https://}")
-id_candidato=$(jq -er --arg revisao "$GITHUB_SHA" \
-  'select(.revisao == $revisao and .estado == "READY") | .id' <<< "$deploy_candidato")
-printf 'Candidato %s (%s) para %s\n' "$id_candidato" "$url_candidata" "$GITHUB_SHA"
+if ! id_candidato=$(identificar_deploy_da_revisao "$deploy_candidato"); then
+  echo "O candidato não está pronto com a revisão $GITHUB_SHA e a versão $versao." >&2
+  exit 1
+fi
+printf 'Candidato %s (%s) para %s (%s)\n' "$id_candidato" "$url_candidata" "$GITHUB_SHA" "$versao"
 
 # A autorização expira em cinco minutos e vale somente para este deploy.
 autorizacao=$(node --input-type=module - "$id_candidato" <<'JS'
@@ -146,12 +234,13 @@ curl --fail --silent --show-error --max-time 30 --output /dev/null \
   --header "apikey: $chave_publica" "$url_supabase/auth/v1/settings"
 
 revisao_atual || exit 0
-vercel promote "$id_candidato" --yes
+env -u GH_TOKEN vercel promote "$id_candidato" --yes
 
 for tentativa in {1..10}; do
   if deploy_atual=$(consultar_deploy "$DOMINIO_PRODUCAO") &&
-    jq -e --arg id "$id_candidato" '.id == $id' <<< "$deploy_atual" >/dev/null; then
-    printf 'Revisão %s publicada em https://%s (deploy %s).\n' "$GITHUB_SHA" "$DOMINIO_PRODUCAO" "$id_candidato"
+    id_ativo=$(identificar_deploy_da_revisao "$deploy_atual") && [[ "$id_ativo" == "$id_candidato" ]]; then
+    printf 'Versão %s (%s) publicada em https://%s (deploy %s).\n' "$versao" "$GITHUB_SHA" "$DOMINIO_PRODUCAO" "$id_candidato"
+    registrar_tag "$versao" "$GITHUB_SHA" "$id_ativo"
     exit 0
   fi
   sleep 2

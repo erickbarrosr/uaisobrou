@@ -1,10 +1,6 @@
 :host { display:block; min-height:100dvh; background:#f4f6f1; color:#183d33; }
 .pagina-contas { width:min(1280px,100%); margin:auto; padding:30px clamp(20px,5vw,72px) 72px; }
-.cabecalho { display:flex; align-items:center; justify-content:space-between; }
-.marca { color:#183d33; font-size:18px; font-weight:850; letter-spacing:-.04em; text-decoration:none; }
-.voltar { color:#426957; font-size:14px; font-weight:700; text-decoration:none; }
-.voltar:hover { text-decoration:underline; }
-.introducao { max-width:690px; padding:64px 0 38px; }
+.introducao { max-width:690px; padding:10px 0 38px; }
 .sobretitulo { margin:0 0 12px; color:#426957; font-size:11px; font-weight:800; letter-spacing:.14em; }
 h1,h2,h3,p { margin-top:0; }
 h1 { margin-bottom:14px; font-size:clamp(36px,5vw,54px); letter-spacing:-.055em; line-height:1.06; }
@@ -56,4 +52,4 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible { 
 .estado-vazio h3 { margin-bottom:8px; color:#315442; font-size:16px; }
 .estado-vazio p { max-width:300px; margin:0; font-size:13px; line-height:1.55; }
 @media (min-width:800px) { .item-conta { grid-template-columns:44px minmax(120px,1fr) auto; } .acoes-conta { grid-column:2 / -1; } }
-@media (max-width:560px) { .pagina-contas { padding-top:22px; }.introducao { padding:48px 0 28px; }.grade-contas { grid-template-columns:1fr; gap:16px; }.painel-lista { padding:20px 16px; }.item-conta { grid-template-columns:38px minmax(0,1fr) auto; gap:10px; }.icone-conta { width:38px;height:38px; }.saldo { font-size:13px; }.acoes-conta { grid-column:1 / -1; padding-left:48px; } }
+@media (max-width:560px) { .pagina-contas { padding-top:22px; }.introducao { padding:6px 0 28px; }.grade-contas { grid-template-columns:1fr; gap:16px; }.painel-lista { padding:20px 16px; }.item-conta { grid-template-columns:38px minmax(0,1fr) auto; gap:10px; }.icone-conta { width:38px;height:38px; }.saldo { font-size:13px; }.acoes-conta { grid-column:1 / -1; padding-left:48px; } }

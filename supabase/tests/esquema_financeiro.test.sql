@@ -1,5 +1,7 @@
 begin;
 
+set local time zone 'America/Sao_Paulo';
+
 create extension if not exists pgtap with schema extensions;
 
 select plan(3);

@@ -1,5 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { SaidaContaService } from '../core/saida-conta.service';
 import { AutenticacaoService } from '../core/autenticacao.service';
 
 @Component({
@@ -7,8 +7,8 @@ import { AutenticacaoService } from '../core/autenticacao.service';
   template: `
     <main class="pagina"><p class="sobre">SUA CONTA</p><h1>Configurações</h1><p class="introducao">Gerencie seu acesso ao Uai, Sobrou?</p>
       <section class="bloco" aria-labelledby="titulo-perfil"><p class="sobre">PERFIL</p><h2 id="titulo-perfil">Seus dados</h2><dl><div><dt>Nome</dt><dd>{{ nome() }}</dd></div><div><dt>E-mail</dt><dd>{{ email() }}</dd></div></dl></section>
-      @if (erro()) { <p class="erro" role="alert">{{ erro() }}</p> }
-      <section class="bloco sair"><div><h2>Sair da conta</h2><p>Encerra sua sessão neste dispositivo.</p></div><button type="button" (click)="sair()" [disabled]="carregando()">{{ carregando() ? 'Saindo…' : 'Sair' }}</button></section>
+      @if (saida.origem() === 'configuracoes' && saida.erro()) { <p class="erro" role="alert">{{ saida.erro() }}</p> }
+      <section class="bloco sair"><div><h2>Sair da conta</h2><p>Encerra sua sessão neste dispositivo.</p></div><button type="button" (click)="saida.sair('configuracoes')" [disabled]="saida.carregando()">{{ saida.carregando() ? 'Saindo…' : 'Sair' }}</button></section>
     </main>
   `,
   styles: [`
@@ -17,18 +17,8 @@ import { AutenticacaoService } from '../core/autenticacao.service';
 })
 export class ConfiguracoesComponent {
   private readonly autenticacao = inject(AutenticacaoService);
-  private readonly roteador = inject(Router);
+  readonly saida = inject(SaidaContaService);
   readonly sessao = this.autenticacao.sessaoAtual;
   readonly email = computed(() => this.sessao()?.user.email ?? '');
   readonly nome = computed(() => this.sessao()?.user.user_metadata?.['nome'] || 'Não informado');
-  readonly carregando = signal(false);
-  readonly erro = signal('');
-
-  async sair(): Promise<void> {
-    this.carregando.set(true);
-    this.erro.set('');
-    try { await this.autenticacao.sair(); await this.roteador.navigateByUrl('/entrar'); }
-    catch { this.erro.set('Não foi possível sair agora. Tente novamente.'); }
-    finally { this.carregando.set(false); }
-  }
 }

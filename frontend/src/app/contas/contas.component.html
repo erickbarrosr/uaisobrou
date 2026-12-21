@@ -58,8 +58,8 @@
         </select>
 
         <label for="saldo-inicial">{{ formulario.controls.tipo.value === 'cartao_credito' ? 'Dívida inicial' : 'Saldo inicial' }}</label>
-        <div class="campo-valor"><span>R$</span><input id="saldo-inicial" type="text" inputmode="decimal" formControlName="saldoInicial" aria-describedby="ajuda-saldo" /></div>
-        <p id="ajuda-saldo" class="ajuda">Use vírgula para os centavos. Este valor não é uma movimentação.</p>
+        <app-campo-monetario formControlName="saldoInicial" identificador="saldo-inicial" [rotulo]="formulario.controls.tipo.value === 'cartao_credito' ? 'Dívida inicial' : 'Saldo inicial'" descricaoAjuda="ajuda-saldo" />
+        <p id="ajuda-saldo" class="ajuda">Digite os valores em reais e centavos. Este valor não é uma movimentação.</p>
 
         @if (erro() && formulario.invalid) { <p class="erro-campo" role="alert">{{ erro() }}</p> }
         <button class="botao-principal" type="submit" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : contaEmEdicao() ? 'Salvar alterações' : 'Adicionar conta' }}</button>

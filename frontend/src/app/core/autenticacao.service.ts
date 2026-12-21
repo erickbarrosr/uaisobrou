@@ -70,7 +70,6 @@ export class AutenticacaoService {
   async sair(): Promise<void> {
     const { error } = await this.obterCliente().auth.signOut({ scope: 'local' });
     if (error) throw error;
-    this.sessaoAtual.set(null);
   }
 
   async obterSessaoValida(): Promise<Session | null> {

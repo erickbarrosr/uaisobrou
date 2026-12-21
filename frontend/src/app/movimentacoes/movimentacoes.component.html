@@ -19,7 +19,7 @@
             <div class="campo"><label for="tipo-movimentacao">Tipo</label><select id="tipo-movimentacao" formControlName="tipo" (change)="ajustarSelecoes()">
               @for (tipo of tiposFormulario; track tipo.valor) { <option [value]="tipo.valor">{{ tipo.rotulo }}</option> }
             </select></div>
-            <div class="campo"><label for="valor-movimentacao">Valor</label><div class="valor"><span>R$</span><input id="valor-movimentacao" type="text" inputmode="decimal" formControlName="valor" placeholder="0,00" autocomplete="off" /></div></div>
+            <div class="campo"><label for="valor-movimentacao">Valor</label><app-campo-monetario formControlName="valor" identificador="valor-movimentacao" rotulo="Valor da movimentação" [centavosMinimos]="1" /></div>
           </div>
 
           <div class="linha-campos">

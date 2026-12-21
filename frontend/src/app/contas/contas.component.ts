@@ -1,10 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ContasService, ContaFinanceira, TipoConta } from './contas.service';
+import { CampoMonetarioComponent } from '../core/campo-monetario.component';
+import { formatarCentavos } from '../core/entrada-monetaria';
 
 @Component({
   selector: 'app-contas',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, CampoMonetarioComponent],
   templateUrl: './contas.component.html',
   styleUrl: './contas.component.scss',
 })
@@ -21,7 +23,7 @@ export class ContasComponent {
   readonly formulario = this.construtorFormulario.group({
     nome: ['', [Validators.required, Validators.maxLength(80)]],
     tipo: ['conta_corrente' as TipoConta, Validators.required],
-    saldoInicial: ['0,00', Validators.required],
+    saldoInicial: [0, Validators.required],
   });
 
   readonly tiposConta: { valor: TipoConta; rotulo: string }[] = [
@@ -56,22 +58,16 @@ export class ContasComponent {
     }
 
     const valores = this.formulario.getRawValue();
-    const saldoInicialCentavos = this.converterParaCentavos(valores.saldoInicial);
-    if (saldoInicialCentavos === null) {
-      this.erro.set('Digite um saldo válido, como 1250,00.');
-      return;
-    }
-
     this.salvando.set(true);
     try {
       const contaId = this.contaEmEdicao();
       if (contaId) {
         const conta = this.contas().find((item) => item.id === contaId);
         if (!conta) return;
-        await this.servicoContas.editar(conta, valores.nome.trim(), valores.tipo, saldoInicialCentavos);
+        await this.servicoContas.editar(conta, valores.nome.trim(), valores.tipo, valores.saldoInicial);
         this.mensagem.set('Conta atualizada.');
       } else {
-        await this.servicoContas.criar(valores.nome.trim(), valores.tipo, saldoInicialCentavos);
+        await this.servicoContas.criar(valores.nome.trim(), valores.tipo, valores.saldoInicial);
         this.mensagem.set('Conta adicionada.');
       }
       this.cancelarEdicao();
@@ -89,7 +85,7 @@ export class ContasComponent {
     this.formulario.setValue({
       nome: conta.nome,
       tipo: conta.tipo,
-      saldoInicial: this.formatarCentavos(conta.saldo_inicial_centavos),
+      saldoInicial: conta.saldo_inicial_centavos,
     });
     this.mensagem.set('');
     this.erro.set('');
@@ -97,7 +93,7 @@ export class ContasComponent {
 
   cancelarEdicao(): void {
     this.contaEmEdicao.set(null);
-    this.formulario.reset({ nome: '', tipo: 'conta_corrente', saldoInicial: '0,00' });
+    this.formulario.reset({ nome: '', tipo: 'conta_corrente', saldoInicial: 0 });
   }
 
   async arquivar(conta: ContaFinanceira): Promise<void> {
@@ -138,14 +134,7 @@ export class ContasComponent {
   }
 
   formatarCentavos(centavos: number): string {
-    return (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return formatarCentavos(centavos);
   }
 
-  private converterParaCentavos(texto: string): number | null {
-    const normalizado = texto.trim().replace(/\./g, '').replace(',', '.');
-    if (!/^\d+(\.\d{1,2})?$/.test(normalizado)) return null;
-    const valor = Number(normalizado);
-    if (!Number.isFinite(valor) || valor < 0 || valor > 999999999.99) return null;
-    return Math.round(valor * 100);
-  }
 }

@@ -2,6 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ContaFinanceira, ContasService } from '../contas/contas.service';
+import { CampoMonetarioComponent } from '../core/campo-monetario.component';
+import { formatarCentavos } from '../core/entrada-monetaria';
 import { CategoriaFinanceira, CategoriasService, TipoCategoria } from '../categorias/categorias.service';
 import {
   FiltrosMovimentacao,
@@ -15,7 +17,7 @@ type TipoFormulario = TipoMovimentacao | 'pagamento_cartao';
 
 @Component({
   selector: 'app-movimentacoes',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, CampoMonetarioComponent],
   templateUrl: './movimentacoes.component.html',
   styleUrl: './movimentacoes.component.scss',
 })
@@ -43,7 +45,7 @@ export class MovimentacoesComponent {
 
   readonly formulario = this.construtorFormulario.group({
     tipo: ['despesa' as TipoFormulario, Validators.required],
-    valor: ['', Validators.required],
+    valor: [null as number | null, Validators.required],
     data: [this.dataDeHoje(), Validators.required],
     contaId: ['', Validators.required],
     cartaoId: [''],
@@ -141,7 +143,7 @@ export class MovimentacoesComponent {
     }
 
     const valores = this.formulario.getRawValue();
-    const valorCentavos = this.converterParaCentavos(valores.valor);
+    const valorCentavos = valores.valor;
     if (valorCentavos === null || valorCentavos <= 0) {
       this.erro.set('Digite um valor positivo com até duas casas decimais.');
       return;
@@ -200,7 +202,7 @@ export class MovimentacoesComponent {
     this.exclusaoEmConfirmacao.set(null);
     this.formulario.setValue({
       tipo: movimentacao.tipo,
-      valor: this.formatarCentavos(movimentacao.valor_centavos),
+      valor: movimentacao.valor_centavos,
       data: movimentacao.data_movimentacao,
       contaId: movimentacao.tipo === 'pagamento_cartao'
         ? movimentacao.conta_origem_id ?? '' : movimentacao.conta_id ?? '',
@@ -307,7 +309,7 @@ export class MovimentacoesComponent {
   }
 
   formatarCentavos(centavos: number): string {
-    return (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return formatarCentavos(centavos);
   }
 
   private async atualizarContas(): Promise<void> {
@@ -320,7 +322,7 @@ export class MovimentacoesComponent {
     this.idSolicitacaoAtual.set(crypto.randomUUID());
     this.formulario.reset({
       tipo,
-      valor: '',
+      valor: null,
       data: this.dataDeHoje(),
       contaId: this.contasElegiveis(tipo)[0]?.id ?? '',
       cartaoId: this.contasDeCartao()[0]?.id ?? '',
@@ -335,11 +337,4 @@ export class MovimentacoesComponent {
     }).format(new Date());
   }
 
-  private converterParaCentavos(texto: string): number | null {
-    const normalizado = texto.trim().replace(/\./g, '').replace(',', '.');
-    if (!/^\d+(\.\d{1,2})?$/.test(normalizado)) return null;
-    const valor = Number(normalizado);
-    if (!Number.isFinite(valor) || valor <= 0 || valor > 999999999.99) return null;
-    return Math.round(valor * 100);
-  }
 }

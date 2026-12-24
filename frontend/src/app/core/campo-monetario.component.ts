@@ -37,7 +37,10 @@ export class CampoMonetarioComponent implements ControlValueAccessor {
 
   writeValue(centavos: number | null): void {
     this.valorCentavos = centavos;
-    this.texto.set(centavos === null ? '' : formatarCentavos(centavos));
+    const texto = centavos === null ? '' : formatarCentavos(centavos);
+    this.texto.set(texto);
+    const elemento = this.entrada()?.nativeElement;
+    if (elemento) elemento.value = texto;
     this.mensagemErro.set('');
   }
 

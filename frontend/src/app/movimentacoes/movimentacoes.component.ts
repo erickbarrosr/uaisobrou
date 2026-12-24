@@ -45,7 +45,7 @@ export class MovimentacoesComponent {
 
   readonly formulario = this.construtorFormulario.group({
     tipo: ['despesa' as TipoFormulario, Validators.required],
-    valor: [null as number | null, Validators.required],
+    valor: [0 as number | null, [Validators.required, Validators.min(1)]],
     data: [this.dataDeHoje(), Validators.required],
     contaId: ['', Validators.required],
     cartaoId: [''],
@@ -322,7 +322,7 @@ export class MovimentacoesComponent {
     this.idSolicitacaoAtual.set(crypto.randomUUID());
     this.formulario.reset({
       tipo,
-      valor: null,
+      valor: 0,
       data: this.dataDeHoje(),
       contaId: this.contasElegiveis(tipo)[0]?.id ?? '',
       cartaoId: this.contasDeCartao()[0]?.id ?? '',

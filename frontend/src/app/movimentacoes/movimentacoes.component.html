@@ -19,7 +19,13 @@
             <div class="campo"><label for="tipo-movimentacao">Tipo</label><select id="tipo-movimentacao" formControlName="tipo" (change)="ajustarSelecoes()">
               @for (tipo of tiposFormulario; track tipo.valor) { <option [value]="tipo.valor">{{ tipo.rotulo }}</option> }
             </select></div>
-            <div class="campo"><label for="valor-movimentacao">Valor</label><app-campo-monetario formControlName="valor" identificador="valor-movimentacao" rotulo="Valor da movimentação" [centavosMinimos]="1" /></div>
+            <div class="campo">
+              <label for="valor-movimentacao">Valor</label>
+              <app-campo-monetario formControlName="valor" identificador="valor-movimentacao" rotulo="Valor da movimentação" [centavosMinimos]="1" />
+              @if (formulario.controls.valor.touched && formulario.controls.valor.hasError('min')) {
+                <p class="erro-valor" role="alert">Informe um valor maior que zero.</p>
+              }
+            </div>
           </div>
 
           <div class="linha-campos">

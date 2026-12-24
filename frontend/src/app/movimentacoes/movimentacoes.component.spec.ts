@@ -40,6 +40,12 @@ describe('entrada monetária em movimentações', () => {
     const titulo = fixture.nativeElement.querySelector('#titulo-formulario') as HTMLElement;
     titulo.scrollIntoView = vi.fn();
 
+    expect(entrada.value).toBe('0,00');
+    await componente.salvar();
+    fixture.detectChanges();
+    expect(servico.criar).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Informe um valor maior que zero.');
+
     for (const tipo of ['despesa', 'receita', 'compra_cartao'] as const) {
       componente.formulario.controls.tipo.setValue(tipo);
       componente.ajustarSelecoes();
@@ -51,15 +57,24 @@ describe('entrada monetária em movimentações', () => {
         tipo === 'compra_cartao' ? 'cartao' : 'conta',
         tipo === 'receita' ? 'receita' : 'despesa', '',
       );
+      fixture.detectChanges();
+      expect(entrada.value).toBe('0,00');
     }
 
+    entrada.value = '1';
+    entrada.dispatchEvent(new Event('input'));
+    await componente.salvar();
+    expect(servico.criar).toHaveBeenLastCalledWith(
+      expect.any(String), 'despesa', 1, expect.any(String), 'conta', 'despesa', '',
+    );
+    fixture.detectChanges();
     entrada.value = '0';
     entrada.dispatchEvent(new Event('input'));
     await componente.salvar();
     entrada.value = '100000000000';
     entrada.dispatchEvent(new Event('input'));
     await componente.salvar();
-    expect(servico.criar).toHaveBeenCalledTimes(3);
+    expect(servico.criar).toHaveBeenCalledTimes(4);
 
     componente.formulario.controls.tipo.setValue('pagamento_cartao');
     componente.ajustarSelecoes();
@@ -79,10 +94,16 @@ describe('entrada monetária em movimentações', () => {
       cartao_destino_id: null, descricao: 'Teste', data_criacao: componente.hoje,
     };
     componente.editar(movimentacao);
+    fixture.detectChanges();
+    expect(entrada.value).toBe('1.234,56');
     await componente.salvar();
     expect(servico.editar).toHaveBeenCalledWith(
       movimentacao, 'despesa', 123456, componente.hoje, 'conta', 'despesa', 'Teste',
     );
+    componente.editar(movimentacao);
+    componente.cancelarEdicao();
+    fixture.detectChanges();
+    expect(entrada.value).toBe('0,00');
     const pagamento = {
       ...movimentacao, tipo: 'pagamento_cartao' as const, conta_origem_id: 'conta',
       cartao_destino_id: 'cartao', conta_id: null, categoria_id: null,

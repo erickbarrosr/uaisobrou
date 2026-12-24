@@ -15,6 +15,7 @@ h2 { margin-bottom:0; font-size:23px; letter-spacing:-.035em; }
 form { display:grid; gap:13px; }
 .linha-campos { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .campo { min-width:0; display:grid; gap:7px; }
+.erro-valor { margin:0; color:#a53a32; font-size:12px; }
 label { color:#304c3b; font-size:12px; font-weight:750; }
 label span { color:#52645a; font-weight:500; }
 input,select { width:100%; min-height:43px; border:1px solid #dce4dc; border-radius:8px; padding:0 11px; background:#fff; color:#244538; font:inherit; font-size:13px; }
